@@ -30,16 +30,28 @@ OBJS = $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(SRCS))
 DEPS = $(OBJS:.o=.d)
 
 ifeq ($(OS),Windows_NT)
-	TARGET  = $(PROJECT_NAME).exe
+	EXE_EXT = .exe
+	TARGET  = $(PROJECT_NAME)$(EXE_EXT)
 	LDLIBS  = -lraylib -lopengl32 -lgdi32 -lwinmm
-	RM      = del /Q /F
-	RMDIR   = rmdir /S /Q
-	RUN_CMD = $(TARGET)
+	ifdef MSYSTEM
+		# MSYS2 (UCRT64 / MINGW64) usa comandos POSIX
+		POSIX_SHELL = 1
+		RM          = rm -f
+		RMDIR       = rm -rf
+		RUN_CMD     = ./$(TARGET)
+	else
+		# CMD / PowerShell nativo do Windows
+		RM          = del /Q /F
+		RMDIR       = rmdir /S /Q
+		RUN_CMD     = $(TARGET)
+	endif
 else
-	TARGET  = $(PROJECT_NAME)
-	RM      = rm -f
-	RMDIR   = rm -rf
-	RUN_CMD = ./$(TARGET)
+	POSIX_SHELL = 1
+	EXE_EXT     =
+	TARGET      = $(PROJECT_NAME)
+	RM          = rm -f
+	RMDIR       = rm -rf
+	RUN_CMD     = ./$(TARGET)
 	ifeq ($(shell uname -s),Darwin)
 		# macOS (Homebrew), como no enunciado
 		CFLAGS += $(shell pkg-config --cflags raylib)
@@ -49,6 +61,8 @@ else
 		LDLIBS  = -lraylib -lGL -lm -lpthread -ldl -lrt -lX11
 	endif
 endif
+
+CHECK_BIN = $(BUILD_DIR)_check$(EXE_EXT)
 
 .PHONY: all run check zip clean
 
@@ -60,10 +74,10 @@ $(TARGET): $(OBJS)
 
 # Compilacao de cada .c para .o dentro de build/
 $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c
-ifeq ($(OS),Windows_NT)
-	@if not exist "$(dir $@)" mkdir "$(dir $@)"
-else
+ifdef POSIX_SHELL
 	@mkdir -p $(dir $@)
+else
+	@if not exist "$(dir $@)" mkdir "$(dir $@)"
 endif
 	$(CC) $(CFLAGS) -c $< -o $@
 
@@ -73,22 +87,22 @@ run: all
 
 # Verificacao de entrega (R12): compila do zero, tratando qualquer aviso como erro
 check:
-	$(CC) -std=c11 -Wall -Wextra -Werror -I$(INC_DIR) -o $(BUILD_DIR)_check $(SRCS) $(LDFLAGS) $(LDLIBS)
-	@$(RM) $(BUILD_DIR)_check
+	$(CC) -std=c11 -Wall -Wextra -Werror -I$(INC_DIR) -o $(CHECK_BIN) $(SRCS) $(LDFLAGS) $(LDLIBS)
+	@$(RM) $(CHECK_BIN)
 	@echo "OK: compilacao sem avisos."
 
-# Empacota a entrega no formato exigido (Secao 10): Linux/WSL
+# Empacota a entrega no formato exigido (Secao 10): Linux/WSL/MSYS2
 zip: clean
 	zip -r $(ZIP) $(SRC_DIR) mapas README.md relatorio.pdf apresentacao.pdf -x '*.o' '*.d'
 	@echo "Gerado: $(ZIP)"
 
 # Limpa build/ e o executavel
 clean:
-ifeq ($(OS),Windows_NT)
+ifdef POSIX_SHELL
+	$(RMDIR) $(BUILD_DIR) $(TARGET)
+else
 	@if exist "$(BUILD_DIR)" $(RMDIR) "$(BUILD_DIR)"
 	@if exist "$(TARGET)" $(RM) "$(TARGET)"
-else
-	$(RMDIR) $(BUILD_DIR) $(TARGET)
 endif
 
 # Dependencias dos .h geradas automaticamente
