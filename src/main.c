@@ -1,17 +1,44 @@
 #include "jogo.h"
+#include "mapa.h"
+#include "jogador.h"
+#include "render.h"
 
 #include <raylib.h>
+#include <stdio.h>
 
-int main(void) {
-    InitWindow(640, 480, "Expedicao na Ilha dos Algoritmos");
+int main(int argc, char *argv[]) {
+    const char *arquivoMapa = (argc >= 2) ? argv[1] : MAPA_PADRAO;
+    Jogo jogo;
+
+    if (!carregarMapa(arquivoMapa, &jogo)) {
+        printf("Erro ao carregar %s: %s.\n", arquivoMapa, jogo.mensagem);
+        return 1;
+    }
+
+    jogo.cristais = 0;
+    jogo.turnos = 0;
+    jogo.mensagem[0] = '\0';
+
+    InitWindow(larguraJanela(&jogo), alturaJanela(&jogo), "Expedicao na Ilha dos Algoritmos");
+    SetExitKey(KEY_NULL);
     SetTargetFPS(30);
 
-    while (!WindowShouldClose()) {
-        BeginDrawing();
-        ClearBackground((Color){15, 23, 42, 255});
-        DrawText("Expedicao na Ilha dos Algoritmos", 120, 210, 24, WHITE);
-        DrawText("Janela inicializada com sucesso.", 180, 250, 18, LIGHTGRAY);
-        EndDrawing();
+    int rodando = 1;
+    while (rodando) {
+        int comando = esperarTecla(&jogo);
+        jogo.mensagem[0] = '\0';
+
+        if (comando == KEY_Q || comando == 'q') {
+            rodando = 0;
+        } else if (movimentoValido(&jogo, comando)) {
+            moverJogador(&jogo.linhaJ, &jogo.colunaJ, comando);
+            jogo.energia--;
+            jogo.turnos++;
+
+            if (jogo.energia <= 0) {
+                rodando = 0;
+            }
+        }
     }
 
     CloseWindow();
