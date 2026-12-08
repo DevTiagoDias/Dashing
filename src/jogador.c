@@ -63,3 +63,19 @@ void moverJogador(int *linha, int *coluna, int comando) {
             break;
     }
 }
+int esperarAcaoFinal(const Jogo *j, int resultado, int pontuacao, const Ranking *ranking) {
+    while (!WindowShouldClose()) {
+        BeginDrawing();
+        desenharFimDeJogo(j, resultado, pontuacao, ranking);
+        EndDrawing();
+
+        int tecla = GetKeyPressed();
+        if (tecla == KEY_R || tecla == 'r') {
+            return 1;
+        }
+        if (tecla == KEY_Q || tecla == 'q') {
+            return 0;
+        }
+    }
+    return 0;
+}

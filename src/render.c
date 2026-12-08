@@ -131,3 +131,79 @@ void desenharJogo(const Jogo *j) {
     DrawText("Legenda: [P] Jogador  [C] Cristal  [+] Recup.(+5E)  [!] Armadilha(-3E)  [?] Reliquia(+1C)  [S] Saida",
              MARGEM + 16, painelY + 84, 13, (Color){148, 163, 184, 255});
 }
+void desenharFimDeJogo(const Jogo *j, int resultado, int pontuacao, const Ranking *ranking) {
+    desenharJogo(j);
+
+    int larg = GetScreenWidth();
+    int alt = GetScreenHeight();
+
+    /* Pelicula escura sobre o mapa */
+    DrawRectangle(0, 0, larg, alt, (Color){15, 23, 42, 210});
+
+    int cardW = 500;
+    int cardH = 370;
+    int cardX = (larg - cardW) / 2;
+    int cardY = (alt - cardH) / 2;
+
+    const char *titulo = "FIM DE JOGO";
+    const char *subtitulo = j->mensagem;
+    Color corDestaque = (Color){148, 163, 184, 255};
+
+    if (resultado == VITORIA) {
+        titulo = "VITORIA!";
+        corDestaque = (Color){74, 222, 128, 255};
+    } else if (resultado == DERROTA) {
+        titulo = "DERROTA";
+        corDestaque = (Color){248, 113, 113, 255};
+    } else if (resultado == DESISTENCIA) {
+        titulo = "EXPEDICAO ABANDONADA";
+        subtitulo = "Voce desistiu da expedicao.";
+        corDestaque = (Color){250, 204, 21, 255};
+    }
+
+    DrawRectangle(cardX, cardY, cardW, cardH, (Color){30, 41, 59, 255});
+    DrawRectangleLines(cardX, cardY, cardW, cardH, corDestaque);
+
+    desenharTextoCentralizado(titulo, cardX, cardY + 14, cardW, 32, 28, corDestaque);
+    desenharTextoCentralizado(subtitulo, cardX + 16, cardY + 50, cardW - 32, 20, 15,
+                              (Color){226, 232, 240, 255});
+
+    DrawLine(cardX + 24, cardY + 78, cardX + cardW - 24, cardY + 78,
+             (Color){71, 85, 105, 255});
+
+    desenharTextoCentralizado(
+        TextFormat("Turnos: %d   |   Energia: %d   |   Cristais: %d/%d",
+                   j->turnos, j->energia, j->cristais, j->minimoCristais),
+        cardX, cardY + 86, cardW, 24, 17, WHITE);
+
+    desenharTextoCentralizado(
+        TextFormat("Pontuacao da partida: %d pts", pontuacao),
+        cardX, cardY + 114, cardW, 26, 20, GOLD);
+
+    DrawLine(cardX + 24, cardY + 146, cardX + cardW - 24, cardY + 146,
+             (Color){71, 85, 105, 255});
+
+    desenharTextoCentralizado("TOP 5 RANKING (VITORIAS)",
+                              cardX, cardY + 154, cardW, 22, 15,
+                              (Color){148, 163, 184, 255});
+
+    if (ranking->quantidade == 0) {
+        desenharTextoCentralizado("Nenhuma vitoria registrada ainda.",
+                                  cardX, cardY + 210, cardW, 24, 15,
+                                  (Color){148, 163, 184, 255});
+    } else {
+        for (int i = 0; i < ranking->quantidade; i++) {
+            const RegistroRanking *reg = &ranking->itens[i];
+            Color corLinha = (i == 0) ? GOLD : (Color){226, 232, 240, 255};
+            DrawText(
+                TextFormat("%d. %-12s %4d pts  (%dT | %dE | %dC)",
+                           i + 1, reg->mapa, reg->pontos,
+                           reg->turnos, reg->energia, reg->cristais),
+                cardX + 36, cardY + 184 + i * 24, 15, corLinha);
+        }
+    }
+
+    desenharTextoCentralizado("[R] Jogar novamente    |    [Q] Sair",
+                              cardX, cardY + 324, cardW, 28, 18,
+                              (Color){56, 189, 248, 255});
+}
