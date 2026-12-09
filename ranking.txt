@@ -1,5 +1,5 @@
 mapa1.txt 955 41 4 6
+mapa1.txt 935 37 8 5
+mapa1.txt 935 37 8 5
 mapa1.txt 895 29 16 3
 mapa1.txt 870 49 1 6
-mapa1.txt 870 49 1 6
-mapa1.txt 820 29 11 3
